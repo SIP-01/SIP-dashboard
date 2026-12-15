@@ -123,11 +123,14 @@ function isPublicRelayUrl(url: string): boolean {
     }
     // IPv6 loopback, unspecified, unique-local and link-local literals.
     if (
-      host === '::' ||
-      host === '::1' ||
-      host.startsWith('fc') ||
-      host.startsWith('fd') ||
-      /^fe[89ab]/.test(host)
+      host.includes(':') && (
+        host === '::' ||
+        host === '::1' ||
+        host.startsWith('::ffff:') ||
+        host.startsWith('fc') ||
+        host.startsWith('fd') ||
+        /^fe[89ab]/.test(host)
+      )
     ) return false;
     return true;
   } catch {

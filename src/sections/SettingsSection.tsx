@@ -51,7 +51,7 @@ function RelayListPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [probes, setProbes] = useState<Map<string, InspectedRelay | null>>(new Map());
-  const [probing, setProbing] = useState(false);
+  const probing = relays.some((relay) => !probes.has(relay.url));
   const probeRun = useRef(0);
 
   const relayKey = relays.map((r) => r.url).join(',');
@@ -61,12 +61,18 @@ function RelayListPanel() {
     const run = ++probeRun.current;
     const urls = relayKey.split(',').filter(Boolean);
     if (urls.length === 0) return;
-    setProbing(true);
     probeRelayList(urls, (url, result) => {
       if (probeRun.current !== run) return;
       setProbes((prev) => new Map(prev).set(url, result));
-    }).finally(() => {
-      if (probeRun.current === run) setProbing(false);
+    }).catch(() => {
+      if (probeRun.current !== run) return;
+      setProbes((previous) => {
+        const next = new Map(previous);
+        for (const url of urls) {
+          if (!next.has(url)) next.set(url, null);
+        }
+        return next;
+      });
     });
   }, [relayKey]);
 

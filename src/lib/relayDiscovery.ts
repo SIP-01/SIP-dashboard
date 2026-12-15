@@ -12,7 +12,7 @@
  */
 import { SimplePool } from 'nostr-tools/pool';
 import { SEARCH_RELAYS } from './sip01';
-import { normalizeRelayUrl } from '@/hooks/useRelayConfig';
+import { normalizeRelayUrl } from '@/lib/relayConfig';
 
 const MAX_CANDIDATES = 32;
 const PROBE_BATCH = 8;

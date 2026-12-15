@@ -4,8 +4,8 @@ import {
   BUILTIN_RELAY_URLS,
   DEFAULT_APP_RELAYS,
   renderRelayUrl,
-  useRelayConfig,
-} from '@/hooks/useRelayConfig';
+} from '@/lib/relayConfig';
+import { useRelayConfig } from '@/hooks/useRelayConfig';
 import {
   probeRelayList,
   runDiscovery,

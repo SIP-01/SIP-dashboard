@@ -189,6 +189,7 @@ export function useIndexStats(readRelays: string[]) {
 
   useEffect(() => {
     mounted.current = true;
+    const activeReadRelays = relayKey.split(',').filter(Boolean);
 
     async function run() {
       setLoading(true);
@@ -197,7 +198,7 @@ export function useIndexStats(readRelays: string[]) {
 
       try {
         const perRelay = await Promise.all(
-          readRelays.map(async (url) => {
+          activeReadRelays.map(async (url) => {
             try {
               const { events, timedOut } = await fetchObservationWindow(url, deadline);
               let heartbeats: SipEvent[] = [];
@@ -413,7 +414,7 @@ export function useIndexStats(readRelays: string[]) {
         /* Free the sockets between cycles — reconnecting is cheap and the
            relays see a polite reader instead of idle connections. */
         try {
-          pool?.close(readRelays);
+          pool?.close(activeReadRelays);
           pool = null;
         } catch {
           /* ignore */

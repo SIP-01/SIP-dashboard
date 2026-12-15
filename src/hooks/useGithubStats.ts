@@ -47,19 +47,20 @@ function writeCache(stats: Record<string, RepoStat>): void {
 
 export function useGithubStats(repos: string[]) {
   const [stats, setStats] = useState<Record<string, RepoStat>>(() => readCache()?.stats ?? {});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => {
+    const cache = readCache();
+    return !cache || Date.now() - cache.fetchedAt >= CACHE_TTL_MS;
+  });
   const key = repos.join(',');
 
   useEffect(() => {
     const cache = readCache();
     if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS) {
-      setStats(cache.stats);
+      // The state initializer already supplied this cache on first render.
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
-
     async function run() {
       const names = key.split(',').filter(Boolean);
       const settled = await Promise.allSettled(

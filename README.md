@@ -13,6 +13,14 @@ One shared decentralized index. Many independent indexers. Many independent sear
 - **Protocol** — the frozen core tag set, extension registry + rules, quickstart, and the SIP-02 (query layer) draft note
 - **Settings** — the app relay list: add / remove / toggle / reset (stored locally, never published), automatic NIP-11 capability probes per relay (SIP-01 `uncaged_index` + NIP-50 badges + latency), and **auto-discovery** of NIP-50/SIP-01 relays (NIP-66 kind 30166 announcements → NIP-11 verification, one-click add — nothing is added automatically)
 
+### Relay intelligence integration
+
+Settings discovery combines built-in seeds, NIP-66 kind-30166 announcements, and the versioned evidence feed published by [0xNostr-Relay-Finder](https://github.com/NostrDanish/0xNostr-Relay-Finder):
+
+`https://raw.githubusercontent.com/NostrDanish/0xNostr-Relay-Finder/main/public/relay-capabilities.json`
+
+The Finder feed is a candidate source, not a trust authority. Its NIP fields are advertisements; its uptime is a sample ratio, not a time-weighted SLA. The dashboard independently fetches each candidate's live NIP-11 document, displays the source and measurement provenance, and requires a deliberate user action before adding a relay to the local read list. Stale/unavailable feeds fall back to NIP-66 and built-in candidates. Untrusted feed candidates are never forwarded through the shared CORS proxy.
+
 ## Data layer
 
 Everything is derived from the events themselves — no hardcoded indexer registry. Any crawler that starts publishing valid kind `39697` observations (or kind `16919` heartbeats) appears automatically.

@@ -19,6 +19,7 @@ const PROBE_BATCH = 8;
 const PROBE_TIMEOUT_MS = 8_000;
 const FINDER_FEED_TIMEOUT_MS = 7_000;
 const FINDER_FEED_MAX_AGE_S = 24 * 60 * 60;
+const FINDER_FEED_MAX_BYTES = 2 * 1024 * 1024;
 const CORS_PROXY = 'https://proxy.shakespeare.diy/?url=';
 const RELAY_FINDER_FEED_URL =
   'https://raw.githubusercontent.com/NostrDanish/0xNostr-Relay-Finder/main/public/relay-capabilities.json';
@@ -93,6 +94,47 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+/** Reject obvious private/reserved destination literals before any HTTP probe. */
+function isPublicRelayUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host.endsWith('.test') ||
+      host.endsWith('.invalid') ||
+      host.endsWith('.example')
+    ) return false;
+
+    // Relay-discovery is client-side. Reject literal private/reserved IPv4
+    // ranges; domain DNS is re-resolved by the browser and is not pinned here.
+    const ipv4 = host.split('.').map(Number);
+    if (ipv4.length === 4 && ipv4.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) {
+      const [a, b] = ipv4;
+      if (
+        a === 0 || a === 10 || a === 127 || a >= 224 ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168)
+      ) return false;
+    }
+    // IPv6 loopback, unspecified, unique-local and link-local literals.
+    if (
+      host === '::' ||
+      host === '::1' ||
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
+      /^fe[89ab]/.test(host)
+    ) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function cleanNips(value: unknown): number[] {
   return Array.isArray(value)
     ? [...new Set(value.filter((item): item is number =>
@@ -114,7 +156,13 @@ export async function fetchRelayFinderCandidates(): Promise<FinderFeedResult> {
     });
     if (!response.ok) return { status: 'unavailable', candidates: [] };
 
-    const raw = asRecord(await response.json());
+    const declaredLength = Number(response.headers.get('content-length') ?? 0);
+    if (Number.isFinite(declaredLength) && declaredLength > FINDER_FEED_MAX_BYTES) {
+      return { status: 'unavailable', candidates: [] };
+    }
+    const body = await response.text();
+    if (body.length > FINDER_FEED_MAX_BYTES) return { status: 'unavailable', candidates: [] };
+    const raw = asRecord(JSON.parse(body));
     if (
       !raw ||
       raw.source !== '0xNostr-Relay-Finder' ||
@@ -137,7 +185,7 @@ export async function fetchRelayFinderCandidates(): Promise<FinderFeedResult> {
       const relay = asRecord(value);
       if (!relay || typeof relay.url !== 'string') continue;
       const url = normalizeRelayUrl(relay.url);
-      if (!url || !url.startsWith('wss://') || seen.has(url)) continue;
+      if (!url || !url.startsWith('wss://') || !isPublicRelayUrl(url) || seen.has(url)) continue;
 
       const advertisedNips = cleanNips(relay.advertisedNips);
       const sip01Advertised = relay.sip01Advertised === true;
@@ -201,7 +249,12 @@ export async function probeRelay(
   const httpUrl = url.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://');
   const start = performance.now();
 
-  for (const viaProxy of [false, true]) {
+  // The shared CORS proxy is allowed only for a relay explicitly configured
+  // by the user or a built-in bootstrap relay. Public feed/NIP-66 candidates
+  // are untrusted input and must not be forwarded through a proxy that may
+  // have broader network reach than this browser.
+  const allowProxy = context.sources.has('local-list') || context.sources.has('built-in');
+  for (const viaProxy of (allowProxy ? [false, true] : [false])) {
     try {
       const document = await fetchNip11(httpUrl, viaProxy);
       if (!document) continue;

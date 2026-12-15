@@ -53,7 +53,7 @@ export function useGithubStats(repos: string[]) {
   useEffect(() => {
     const cache = readCache();
     if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS) {
-      setStats(cache.stats);
+      // The state initializer already supplied this cache on first render.
       return;
     }
 

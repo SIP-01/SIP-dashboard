@@ -10,7 +10,7 @@ import {
   probeRelayList,
   runDiscovery,
   type DiscoveryResult,
-  type VerifiedRelay,
+  type InspectedRelay,
 } from '@/lib/relayDiscovery';
 import { formatNumber } from '@/lib/format';
 
@@ -18,7 +18,7 @@ import { formatNumber } from '@/lib/format';
 /* Capability badges                                                   */
 /* ------------------------------------------------------------------ */
 
-function CapabilityBadges({ info }: { info: VerifiedRelay | null | undefined }) {
+function CapabilityBadges({ info }: { info: InspectedRelay | null | undefined }) {
   if (info === undefined) {
     return <span className="font-mono-pd text-[9px] uppercase tracking-[0.16em] text-[#7c87a0]">probing…</span>;
   }
@@ -30,13 +30,13 @@ function CapabilityBadges({ info }: { info: VerifiedRelay | null | undefined }) 
   return (
     <span className="font-mono-pd flex items-center gap-1.5 text-[9px] uppercase tracking-[0.14em]">
       {info.sip01 && (
-        <span className="border border-[#f0b45a]/60 bg-[#f0b45a]/10 px-1.5 py-px text-[#f0b45a]">sip-01</span>
+        <span title="NIP-11 advertises the SIP-01 index profile; functionality is not independently tested." className="border border-[#f0b45a]/60 bg-[#f0b45a]/10 px-1.5 py-px text-[#f0b45a]">sip-01 advert</span>
       )}
       {info.nip50 && (
-        <span className="border border-[#a855f7]/60 bg-[#a855f7]/10 px-1.5 py-px text-[#a855f7]">nip-50</span>
+        <span title="NIP-11 advertises NIP-50; search behavior is not independently tested." className="border border-[#a855f7]/60 bg-[#a855f7]/10 px-1.5 py-px text-[#a855f7]">nip-50 advert</span>
       )}
-      {!info.sip01 && !info.nip50 && <span className="text-[#7c87a0]">generic</span>}
-      <span className="tabular-nums text-[#7c87a0]">{formatNumber(info.latencyMs)}ms</span>
+      {!info.sip01 && !info.nip50 && <span className="text-[#7c87a0]">no target advert</span>}
+      <span className="tabular-nums text-[#7c87a0]">nip-11 {formatNumber(info.latencyMs)}ms</span>
     </span>
   );
 }
@@ -50,7 +50,7 @@ function RelayListPanel() {
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [probes, setProbes] = useState<Map<string, VerifiedRelay | null>>(new Map());
+  const [probes, setProbes] = useState<Map<string, InspectedRelay | null>>(new Map());
   const [probing, setProbing] = useState(false);
   const probeRun = useRef(0);
 
@@ -173,7 +173,7 @@ function RelayListPanel() {
           <div className="font-mono-pd mt-2 text-[10px] uppercase tracking-[0.16em] text-[#34d399]">✓ {notice}</div>
         )}
         <div className="font-mono-pd mt-3 text-[9px] uppercase tracking-[0.18em] text-[#7c87a0]">
-          {probing ? 'probing nip-11 capabilities…' : 'capability probe complete'} · local only — never
+          {probing ? 'fetching nip-11 documents…' : 'nip-11 fetches complete'} · local only — never
           published to nostr, never tied to any account
         </div>
       </div>
@@ -216,14 +216,16 @@ function DiscoveryPanel() {
   };
 
   return (
-    <Panel label="auto-discovery · nip-66 announcements → nip-11 verification" pad={false}>
+    <Panel label="auto-discovery · finder + nip-66 → live nip-11 inspection" pad={false}>
       <div className="p-4">
         <p className="text-[12px] leading-relaxed text-[#9aa3b8]">
-          Queries relay-monitor announcements (<span className="font-mono-pd text-[#a855f7]">kind 30166</span>)
-          for relays advertising NIP-50, then verifies each candidate against its live NIP-11 document —
-          <span className="font-mono-pd text-[#f0b45a]"> supported_nips</span> for search, the{' '}
-          <span className="font-mono-pd text-[#f0b45a]">uncaged_index</span> block for SIP-01. Announcements
-          lie; documents don't (as much). Nothing is added automatically — you pick.
+          Combines the versioned 0xRelay Finder evidence feed with relay-monitor announcements
+          (<span className="font-mono-pd text-[#a855f7]">kind 30166</span>) and a built-in seed. Each
+          candidate is inspected by fetching its live NIP-11 document:
+          <span className="font-mono-pd text-[#f0b45a]"> supported_nips</span> for NIP-50 and the{' '}
+          <span className="font-mono-pd text-[#f0b45a]">uncaged_index</span> block for SIP-01. These are
+          advertisements, not proof that the relay implements those protocols correctly. Nothing is added
+          automatically — you choose.
         </p>
         <button
           onClick={handleRun}
@@ -239,20 +241,35 @@ function DiscoveryPanel() {
       {result && (
         <>
           <div className="font-mono-pd border-t border-[#1a2540] px-4 py-2 text-[9px] uppercase tracking-[0.18em] text-[#7c87a0]">
-            {result.candidates} candidates → {result.verified.length} verified · {result.rejected} rejected
+            {result.candidates} candidates → {result.inspected.length} NIP-11 inspected · {result.unavailable} unavailable or no target advertisement
+          </div>
+          <div className="border-t border-[#1a2540]/60 px-4 py-2 text-[9px] uppercase tracking-[0.14em] text-[#7c87a0]">
+            0xRelay Finder feed: {result.relayFinderFeed.status}
+            {result.relayFinderFeed.candidates > 0 && ` · ${result.relayFinderFeed.candidates} feed candidates`}
+            {result.relayFinderFeed.generatedAt
+              ? ` · generated ${new Date(result.relayFinderFeed.generatedAt * 1000).toLocaleString()}`
+              : ''}
           </div>
           <div className="max-h-[340px] divide-y divide-[#1a2540]/60 overflow-auto border-t border-[#1a2540]/60">
-            {result.verified.length === 0 && (
+            {result.inspected.length === 0 && (
               <div className="font-mono-pd p-5 text-[10px] uppercase tracking-[0.18em] text-[#7c87a0]">
-                no verified candidates this sweep — the built-in set keeps the dashboard fully functional
+                no reachable candidate advertised NIP-50 or SIP-01 in NIP-11 — existing relay settings remain unchanged
               </div>
             )}
-            {result.verified.map((v) => {
+            {result.inspected.map((v) => {
               const isIn = existing.has(v.url) || added.has(v.url);
               return (
                 <div key={v.url} className="flex items-center gap-3 px-4 py-2.5">
-                  <span className="font-mono-pd min-w-0 flex-1 truncate text-[11.5px] text-[#ede6d6]">
-                    {renderRelayUrl(v.url)}
+                  <span className="min-w-0 flex-1">
+                    <span className="font-mono-pd block truncate text-[11.5px] text-[#ede6d6]">
+                      {renderRelayUrl(v.url)}
+                    </span>
+                    <span className="font-mono-pd block truncate text-[8.5px] uppercase tracking-[0.13em] text-[#7c87a0]">
+                      source: {v.sources.join(' · ')}
+                      {v.finderEvidence
+                        ? ` · monitors ${v.finderEvidence.monitorCount} · sampled uptime ${Math.round(v.finderEvidence.uptime30dSampleRatio * 100)}%`
+                        : ''}
+                    </span>
                   </span>
                   <CapabilityBadges info={v} />
                   <button

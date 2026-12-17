@@ -427,7 +427,7 @@ export const PROJECTS: Project[] = [
     repoUrl: 'https://github.com/SIP-01/Open-Knowledge-Vault',
     badge: 'Preservation',
     version: 'v0.2 · standalone workspace',
-    status: 'live',
+    status: 'beta',
     role: 'Rights-aware knowledge preservation and publication',
     description:
       'The ecosystem preservation workspace: browser-local bibliographic catalogue, explicit rights evidence, SHA-256 verified Blossom replicas, and signer-approved NIP-5A Nsite snapshots. Binary preservation is limited to public-domain, openly licensed or explicitly authorized files.',

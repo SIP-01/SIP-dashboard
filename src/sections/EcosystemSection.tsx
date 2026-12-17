@@ -15,6 +15,7 @@ const BADGE_COLORS: Record<ProjectBadge, string> = {
   Relay: '#22d3ee',
   Template: '#fbbf24',
   Dashboard: '#f0b45a',
+  Preservation: '#34d399',
 };
 
 const STATUS_META = {
@@ -65,7 +66,7 @@ function ProjectCard({
   const [open, setOpen] = useState(false);
   const color = BADGE_COLORS[project.badge];
   const status = STATUS_META[project.status];
-  const repoUrl = project.repo ? `https://github.com/NostrDanish/${project.repo}` : null;
+  const repoUrl = project.repoUrl ?? (project.repo ? `https://github.com/NostrDanish/${project.repo}` : null);
 
   return (
     <div className="panel flex flex-col transition-colors hover:bg-[#111a2b]/70">
@@ -177,6 +178,7 @@ export function EcosystemSection({ stats }: { stats: IndexStats | null }) {
     { label: 'crawlers & indexers', badges: ['Crawler', 'Indexer'] },
     { label: 'relays', badges: ['Relay'] },
     { label: 'telemetry', badges: ['Dashboard'] },
+    { label: 'preservation & archives', badges: ['Preservation'] },
   ];
 
   return (

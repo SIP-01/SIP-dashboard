@@ -12,6 +12,7 @@ import { EcosystemSection } from '@/sections/EcosystemSection';
 import { ProtocolSection } from '@/sections/ProtocolSection';
 import { SettingsSection } from '@/sections/SettingsSection';
 import { Footer } from '@/sections/Footer';
+import { VaultSection } from '@/sections/VaultSection';
 
 export default function Home() {
   const { readUrls } = useRelayConfig();
@@ -56,6 +57,7 @@ export default function Home() {
         {tab === 'ecosystem' && <EcosystemSection stats={stats} />}
         {tab === 'protocol' && <ProtocolSection />}
         {tab === 'settings' && <SettingsSection />}
+        {tab === 'vault' && <VaultSection />}
       </main>
       <Footer />
     </div>

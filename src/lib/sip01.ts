@@ -94,13 +94,16 @@ export type ProjectBadge =
   | 'Indexer'
   | 'Relay'
   | 'Template'
-  | 'Dashboard';
+  | 'Dashboard'
+  | 'Preservation';
 
 export interface Project {
   id: string;
   name: string;
   /** GitHub repo name under NostrDanish (null when not yet published). */
   repo: string | null;
+  /** Optional full repository URL for projects outside the legacy NostrDanish namespace. */
+  repoUrl?: string;
   badge: ProjectBadge;
   version: string;
   status: 'live' | 'beta' | 'announced';
@@ -416,6 +419,31 @@ export const PROJECTS: Project[] = [
     ],
     sourceTags: [],
     keyFiles: [],
+  },
+  {
+    id: 'open-knowledge-vault',
+    name: 'Open Knowledge Vault',
+    repo: null,
+    repoUrl: 'https://github.com/SIP-01/Open-Knowledge-Vault',
+    badge: 'Preservation',
+    version: 'v0.2 · standalone workspace',
+    status: 'live',
+    role: 'Rights-aware knowledge preservation and publication',
+    description:
+      'The ecosystem preservation workspace: browser-local bibliographic catalogue, explicit rights evidence, SHA-256 verified Blossom replicas, and signer-approved NIP-5A Nsite snapshots. Binary preservation is limited to public-domain, openly licensed or explicitly authorized files.',
+    features: [
+      'Source-attributed public bibliographic metadata discovery',
+      'Rights gate: unclear rights remain metadata-only',
+      'Blossom uploads with read-back SHA-256 verification',
+      'NIP-07 / NIP-55 signing; private keys stay in the signer',
+      'NIP-5A named-site manifest and immutable snapshot publication',
+    ],
+    liveUrl: 'https://open-knowledge-vault-sip-01.vercel.app',
+    sourceTags: [],
+    keyFiles: [
+      { path: 'docs/ecosystem-integration.md', note: 'Cross-repository integration and protocol boundaries' },
+      { path: 'docs/nsite-publishing.md', note: 'NIP-5A and Blossom publication workflow' },
+    ],
   },
   {
     id: 'sip-dashboard',

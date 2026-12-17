@@ -50,3 +50,9 @@ npm run build
 - Documentation site: [sip.shakespeare.wtf](https://sip.shakespeare.wtf/)
 - Implementation guide: [`docs/IMPLEMENTATION-GUIDE.md`](https://github.com/NostrDanish/SIP-01/blob/main/docs/IMPLEMENTATION-GUIDE.md)
 - Flagship engine: [dsearch.com](https://dsearch.com)
+
+## Open Knowledge Vault
+
+The **Vault** tab is an ecosystem entry point to [Open Knowledge Vault](https://open-knowledge-vault-sip-01.vercel.app/), the rights-aware catalogue, verified Blossom storage and NIP-5A Nsite publication workspace. It is informational today: the dashboard does not yet ingest kind-35128/kind-5128 publication events or probe live Blossom replica health.
+
+Keep kind 39697 web observations, Orbstr kind 39698 capability announcements, Vault NIP-5A events and Blossom objects separate. Dashboard status should only be called live after the relevant relay, gateway or storage probe actually runs and returns timestamped evidence.
